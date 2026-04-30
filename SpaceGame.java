@@ -10,6 +10,7 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 import javax.sound.sampled.*;
 
+
 public class SpaceGame extends JFrame implements KeyListener {
     private static final int WIDTH = 500;
     private static final int HEIGHT = 500;
@@ -130,16 +131,16 @@ public class SpaceGame extends JFrame implements KeyListener {
         });
         countdownTimer.start();
         try {
-            shipImage = ImageIO.read(new File("ship.png"));
+            shipImage = ImageIO.read(new File("Ship.png"));
 
-            spriteSheet = ImageIO.read(new File("astro.png"));
+            spriteSheet = ImageIO.read(new File("Astro.png"));
 
-            AudioInputStream audioInputStream = AudioSystem.getAudioInputStream(new File("blast.wav").getAbsoluteFile());
+            AudioInputStream audioInputStream = AudioSystem.getAudioInputStream(new File("Blast.wav").getAbsoluteFile());
             clip = AudioSystem.getClip();
             clip.open(audioInputStream);
 
 
-            AudioInputStream collisionStream = AudioSystem.getAudioInputStream(new File("collisions.wav").getAbsoluteFile());
+            AudioInputStream collisionStream = AudioSystem.getAudioInputStream(new File("Collisions.wav").getAbsoluteFile());
             collisionSound = AudioSystem.getClip();
             collisionSound.open(collisionStream);
         } catch (LineUnavailableException ex) {
