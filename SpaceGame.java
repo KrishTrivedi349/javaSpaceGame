@@ -1,3 +1,14 @@
+/**
+ * Project: Solo Lab 7 Assignment
+ * Purpose Details: A space shooter game where the player controls a spaceship and shoots obstacles. Player also collects health power-ups, and survives
+ *                  a 60-second countdown across multiple difficulty levels.
+ * Course: IST 242
+ * Author: Krish Trivedi
+ * Date Developed: 04/28/26
+ * Last Date Changed: 05/02/26
+ * Rev: 1.0
+ */
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -10,63 +21,128 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 import javax.sound.sampled.*;
 
-
+/**
+ * SpaceGame is the main game class for a space shooter. It extends JFrame and implements KeyListener to handle player input and game rendering.
+ */
 public class SpaceGame extends JFrame implements KeyListener {
+
+    /** Width of the game window in pixels. */
     private static final int WIDTH = 500;
+
+    /** Height of the game window in pixels. */
     private static final int HEIGHT = 500;
+
+    /** Width of the player spaceship in pixels. */
     private static final int PLAYER_WIDTH = 50;
+
+    /** Height of the player spaceship in pixels. */
     private static final int PLAYER_HEIGHT = 60;
+
+    /** Width of each obstacle in pixels. */
     private static final int OBSTACLE_WIDTH = 20;
+
+    /** Height of each obstacle in pixels. */
     private static final int OBSTACLE_HEIGHT = 20;
+
+    /** Width of the player's projectile in pixels. */
     private static final int PROJECTILE_WIDTH = 5;
+
+    /** Height of the player's projectile in pixels. */
     private static final int PROJECTILE_HEIGHT = 10;
+
+    /** Number of pixels the player moves per key press. */
     private static final int PLAYER_SPEED = 10;
+
+    /** Downward speed of obstacles in pixels per tick. */
     private static final int OBSTACLE_SPEED = 3;
+
+    /** Upward speed of the projectile in pixels per tick. */
     private static final int PROJECTILE_SPEED = 10;
+
+    /** The player's current score. */
     private int score = 0;
+
+    /** The player's current health. */
     private int health = 100;
+
+    /** Remaining seconds on the countdown clock. */
     private int countDown = 60;
+
+    /** Timer that fires every 1000ms to decrement the countdown. */
     private Timer countdownTimer;
+
+    /** Current game level; increases as the player scores points. */
     private int level = 1;
+
+    /** Score points required to advance to the next level. */
     private static final int socrePerLevel = 50;
 
+    /** List of active health power-ups on screen. */
     private List<int[]> powerUps;
+
+    /** Width and height of each power-up in pixels. */
     private static final int powerUpSize = 10;
+
+    /** Downward speed of power-ups in pixels per tick. */
     private static final int powerUpSpeed = 3;
+
+    /** Amount of health restored when a power-up is collected. */
     private static final int powerUpHeal = 20;
 
+    /** Audio clip played when the player collides with an obstacle. */
     private Clip collisionSound;
 
+    /** The main game panel where all drawing occurs. */
     private JPanel gamePanel;
+
+    /** Label displaying the player's current score. */
     private JLabel scoreLabel;
+
+    /** Main game-loop timer. */
     private Timer timer;
+
+    /** Whether the game has ended. */
     private boolean isGameOver;
+
+    /** Player's X and Y coordinate */
     private int playerX, playerY;
+
+    /** Projectile's X and Y coordinate */
     private int projectileX, projectileY;
+
+    /** Whether a projectile is currently visible on screen. */
     private boolean isProjectileVisible;
+
+    /** Whether the fire cooldown is currently active. */
     private boolean isFiring;
+
+    /** List of active obstacle positions on screen. */
     private java.util.List<Point> obstacles;
+
+    /** List of star positions for the starfield background. */
     private List<Point> stars;
 
+    /** Background image (reserved for future use). */
     private BufferedImage background;
-    private BufferedImage shipImage;
-    private Clip clip;
-    private List<Point>genrateStars(int numStars){
-        List<Point> starsList = new ArrayList<>();
-        Random rand = new Random();
-        for(int i = 0; i < numStars; i++){
-            int x = rand.nextInt(WIDTH);
-            int y = rand.nextInt(HEIGHT);
-            starsList.add(new Point(x, y));
-        }
-        return starsList;
-    }
 
+    /** Image used to render the player's spaceship. */
+    private BufferedImage shipImage;
+
+    /** Audio clip played when the player fires a projectile. */
+    private Clip clip;
+
+    /** The 4x1 sprite sheet used to animate obstacles. */
     private BufferedImage spriteSheet;
+
+    /** Width of a single sprite frame on the sprite sheet. */
     private int spriteSheetWidth = 32;
+
+    /** Height of a single sprite frame on the sprite sheet. */
     private int spriteSheetHeight = 32;
 
-
+    /**
+     * Constructs the SpaceGame window, initialises all game state, loads image and audio assets, and starts the game loop and countdown timers.
+     */
     public SpaceGame() {
         setTitle("Space Game");
         setSize(WIDTH, HEIGHT);
@@ -153,7 +229,26 @@ public class SpaceGame extends JFrame implements KeyListener {
 
     }
 
+    /**
+     * Generates a list of random star positions for the background starfield.
+     *
+     * @param numStars The number of stars to generate.
+     * @return A List of Points representing star positions on screen.
+     */
+    private List<Point>genrateStars(int numStars){
+        List<Point> starsList = new ArrayList<>();
+        Random rand = new Random();
+        for(int i = 0; i < numStars; i++){
+            int x = rand.nextInt(WIDTH);
+            int y = rand.nextInt(HEIGHT);
+            starsList.add(new Point(x, y));
+        }
+        return starsList;
+    }
 
+    /**
+     * Plays the blast sound effect from the beginning.
+     */
     public void playSound(){
         if(clip!=null){
             clip.setFramePosition(0);
@@ -161,33 +256,43 @@ public class SpaceGame extends JFrame implements KeyListener {
         }
     }
 
+    /**
+     * Plays the collision sound effect from the beginning.
+     */
     public void playCollisionSound(){
         if(collisionSound!=null){
             collisionSound.setFramePosition(0);
             collisionSound.start();
         }
     }
+
+    /**
+     * Renders the entire game scene including the background, stars, player, projectile, obstacles, power-ups, HUD elements, and the game-over screen.
+     *
+     * @param g The Graphics context provided by Swing.
+     */
     private void draw(Graphics g) {
+        // Background
         g.setColor(Color.BLACK);
         g.fillRect(0, 0, WIDTH, HEIGHT);
 
+        // Player ship image
         g.drawImage(shipImage, playerX, playerY,null);
 
-        //g.setColor(Color.BLUE);
-        //g.fillRect(playerX, playerY, PLAYER_WIDTH, PLAYER_HEIGHT);
-
+        // Projectile
         if (isProjectileVisible) {
             g.setColor(Color.GREEN);
             g.fillRect(projectileX, projectileY, PROJECTILE_WIDTH, PROJECTILE_HEIGHT);
 
         }
 
+        // Shield
         if (isShieldActive()){
             g.setColor(new Color (0,255,255,100));
             g.fillOval(playerX, playerY, 60,60);
         }
 
-       // g.setColor(Color.RED);
+        // Obstacles
         for (Point obstacle : obstacles) {
             // g.fillRect(obstacle.x, obstacle.y, OBSTACLE_WIDTH, OBSTACLE_HEIGHT);
             if(spriteSheet!=null){
@@ -204,7 +309,7 @@ public class SpaceGame extends JFrame implements KeyListener {
         }
 
         // Start color
-       // g.setColor(Color.WHITE);
+        // g.setColor(Color.WHITE);
         g.setColor(genrateRandomColor());
         for (Point star : stars) {
             g.fillOval(star.x, star.y, 2,2);
@@ -245,6 +350,12 @@ public class SpaceGame extends JFrame implements KeyListener {
             g.drawString("Game Over!", WIDTH / 2 - 80, HEIGHT / 2);
         }
     }
+
+    /**
+     * Generates a random RGB color for use with stars and other elements.
+     *
+     * @return A new Color with random red, green, and blue channel values.
+     */
     public static Color genrateRandomColor() {
         Random rand = new Random();
         int r = rand.nextInt(256);
@@ -253,6 +364,10 @@ public class SpaceGame extends JFrame implements KeyListener {
         return new Color(r, g, b);
     }
 
+    /**
+     * Runs one tick of game logic: moves obstacles and power-ups downward, spawns new entities, advances the projectile, and checks all collisions.
+     * Also handles level advancement when the score threshold is reached.
+     */
     private void update() {
         if (!isGameOver) {
 
@@ -304,17 +419,17 @@ public class SpaceGame extends JFrame implements KeyListener {
             for (int i = 0; i < obstacles.size(); i++) {
                 Rectangle obstacleRect = new Rectangle(obstacles.get(i).x, obstacles.get(i).y, OBSTACLE_WIDTH, OBSTACLE_HEIGHT);
                 if (playerRect.intersects(obstacleRect)) {
-                   obstacles.remove(i);
-                   if (!isShieldActive()){
-                       health -= 20;
-                       playCollisionSound();
-                       if (health <= 0) {
-                           isGameOver = true;
-                           timer.stop();
-                           countdownTimer.stop();
-                       }
-                   }
-                   break;
+                    obstacles.remove(i);
+                    if (!isShieldActive()){
+                        health -= 20;
+                        playCollisionSound();
+                        if (health <= 0) {
+                            isGameOver = true;
+                            timer.stop();
+                            countdownTimer.stop();
+                        }
+                    }
+                    break;
                 }
             }
 
@@ -347,23 +462,43 @@ public class SpaceGame extends JFrame implements KeyListener {
         }
     }
 
-    // Shield
+    /** Whether the player shield is currently active. */
     private boolean shieldActive = false;
+
+    /** How long the shield lasts in milliseconds. */
     private int shieldDuration = 5000;
+
+    /** System time in ms when the shield was last activated. */
     private long shieldStartTime;
+
+    /**
+     * Deactivates the player shield immediately.
+     */
     private void deactiveShield() {
         shieldActive = false;
     }
 
+    /**
+     * Returns whether the shield is currently active and within its time limit.
+     *
+     * @return True if the shield is active and has not yet expired, false otherwise.
+     */
     private boolean isShieldActive() {
         return shieldActive && (System.currentTimeMillis() - shieldStartTime) < shieldDuration;
     }
 
+    /**
+     * Activates the player shield and records the activation time.
+     */
     private void activateShield() {
         shieldActive = true;
         shieldStartTime = System.currentTimeMillis();
     }
 
+    /**
+     * Resets all game state back to starting values and restarts both timers.
+     * Called when the player presses the ESCAPE key.
+     */
     private void reset(){
         score = 0;
         health = 100;
@@ -381,6 +516,11 @@ public class SpaceGame extends JFrame implements KeyListener {
         repaint();
     }
 
+    /**
+     * Handles key press events for player movement, firing, shield, and reset.
+     *
+     * @param e The KeyEvent generated by the key press.
+     */
     @Override
     public void keyPressed(KeyEvent e) {
         int keyCode = e.getKeyCode();
@@ -413,13 +553,27 @@ public class SpaceGame extends JFrame implements KeyListener {
         }
     }
 
-
+    /**
+     * Not used but required by the KeyListener interface.
+     *
+     * @param e The KeyEvent generated.
+     */
     @Override
     public void keyTyped(KeyEvent e) {}
 
+    /**
+     * Not used but required by the KeyListener interface.
+     *
+     * @param e The KeyEvent generated.
+     */
     @Override
     public void keyReleased(KeyEvent e) {}
 
+    /**
+     * Application entry point. Creates and displays the game window on the Swing Event Dispatch Thread.
+     *
+     * @param args Command-line arguments (not used).
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
